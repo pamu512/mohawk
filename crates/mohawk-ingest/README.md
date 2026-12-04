@@ -12,6 +12,11 @@ Network fetch, persistence, and LLM synthesis stay in the app
 - `tests/fixtures/cisa_advisories.rss.xml` — trimmed public CISA advisories RSS
   (`https://www.cisa.gov/cybersecurity-advisories/all.xml`): RSS 2.0, `xmlns:dc`,
   escaped-HTML descriptions. Tests drive this file through `parse_rss_or_atom`.
+- `tests/fixtures/cfpb_newsroom.rss.xml` — real trimmed CFPB Newsroom RSS capture
+  from the 2026-12-04 probe of
+  `https://www.consumerfinance.gov/about-us/newsroom/feed/`; RSS 2.0 with
+  `xmlns:atom`; plain-text descriptions; entity-encoded guids. Tests drive this
+  file through `parse_rss_or_atom`.
 - `tests/fixtures/synthetic.atom.xml` — small synthetic Atom feed so
   `parse_rss_or_atom` / `parse_atom_entries` have coverage. None of the
   allowlisted live feeds were Atom on 2026-11-13 probes; the working ones were

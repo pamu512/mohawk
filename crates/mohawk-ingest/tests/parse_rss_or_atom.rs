@@ -1,6 +1,7 @@
 use mohawk_ingest::parse_rss_or_atom;
 
 const CISA_ADVISORIES_RSS: &str = include_str!("fixtures/cisa_advisories.rss.xml");
+const CFPB_NEWSROOM_RSS: &str = include_str!("fixtures/cfpb_newsroom.rss.xml");
 const SYNTHETIC_ATOM: &str = include_str!("fixtures/synthetic.atom.xml");
 
 #[test]
@@ -42,6 +43,73 @@ fn parse_rss_or_atom_reads_trimmed_cisa_advisories_rss() {
     );
     assert!(items[0].body.contains("EXECUTIVE SUMMARY"));
     assert!(items[0].body.contains("MicroSCADA"));
+}
+
+#[test]
+fn cfpb_fixture_is_rss20_with_atom_ns_plain_descriptions_and_encoded_guids() {
+    assert!(
+        CFPB_NEWSROOM_RSS.contains(r#"version="2.0""#),
+        "fixture must keep RSS 2.0"
+    );
+    assert!(
+        CFPB_NEWSROOM_RSS.contains(r#"xmlns:atom="http://www.w3.org/2005/Atom""#),
+        "fixture must keep the Atom namespace from the public CFPB Newsroom feed"
+    );
+    assert!(
+        CFPB_NEWSROOM_RSS
+            .contains("Today the CFPB announced the release of five new family activities"),
+        "fixture must keep at least one plain-text description"
+    );
+    assert!(
+        CFPB_NEWSROOM_RSS.contains("19441&lt;&gt;consumerfinance.gov"),
+        "fixture text must keep the entity-encoded guid, not a decoded rewrite"
+    );
+    let third_item = CFPB_NEWSROOM_RSS
+        .split("<item>")
+        .nth(3)
+        .expect("fixture must contain a third <item>");
+    assert!(
+        third_item.contains("<description/>"),
+        "third item must keep the self-closing empty <description/>"
+    );
+    assert!(
+        !CFPB_NEWSROOM_RSS.contains(r#"xmlns:dc="http://purl.org/dc/elements/1.1/""#),
+        "do not relabel the CISA fixture as CFPB"
+    );
+    assert!(
+        !CFPB_NEWSROOM_RSS.contains("BIN Velocity Alert"),
+        "do not relabel the in-tree SAMPLE_RSS as CFPB"
+    );
+}
+
+#[test]
+fn parse_rss_or_atom_reads_trimmed_cfpb_newsroom_rss() {
+    let items = parse_rss_or_atom(CFPB_NEWSROOM_RSS).expect("trimmed CFPB Newsroom RSS");
+    assert_eq!(items.len(), 3);
+    assert_eq!(
+        items[0].title,
+        "CFPB Expands Financial Education Resources to Support Families’ Use of Trump Accounts"
+    );
+    assert_eq!(
+        items[1].title,
+        "Agencies Announce Dollar Thresholds for Smaller Loan Exemption from Appraisal Requirements for Higher-priced Mortgage Loans"
+    );
+    assert_eq!(
+        items[2].title,
+        "Agencies Announce Dollar Thresholds for Applicability of Truth in Lending and Consumer Leasing Rules for Consumer Credit and Lease Transactions"
+    );
+    assert_eq!(
+        items[0].body,
+        "Today the CFPB announced the release of five new family activities designed to help parents and caregivers talk with children about saving, investing, and planning for the future through tax-advantaged Trump Accounts."
+    );
+    assert_eq!(
+        items[1].body,
+        "The CFPB, FRB, and OCC are announcing that the 2027 threshold for higher-priced mortgage loans that are subject to special appraisal requirements will increase from $34,200 to $35,500."
+    );
+    assert!(
+        items[2].body.trim().is_empty(),
+        "item 3 <description/> is self-closing; FeedItem is title + body only"
+    );
 }
 
 #[test]
